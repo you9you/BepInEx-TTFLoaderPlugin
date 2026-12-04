@@ -12,7 +12,7 @@ namespace TTFLoaderIL2CPP
     {
         public const string PLUGIN_GUID = "com.github.you9you.ttfloader";
         public const string PLUGIN_NAME = "TTF Font Loader (IL2CPP)";
-        public const string PLUGIN_VERSION = "1.1.4";
+        public const string PLUGIN_VERSION = "1.1.5";
 
         private static string fontsDirectory;
 
@@ -252,7 +252,18 @@ namespace TTFLoaderIL2CPP
             if (File.Exists(ttfPath))
             {
                 Log.LogInfo($"Found TTF file: {ttfPath}");
-                font = new Font(ttfPath); // 使用本地字体文件创建 Font 对象
+                try
+                {
+                    font = new Font(ttfPath); // 使用本地字体文件创建 Font 对象
+                }
+                catch (Exception ex)
+                {
+                    // 部分 IL2CPP 游戏的 Unity 版本没有 Font(string) 构造器，或该方法被
+                    // IL2CPP 代码剥离（游戏自身从未调用过它），Il2CppInterop 调用时抛
+                    // MissingMethodException: Method not found: 'Void UnityEngine.Font..ctor(System.String)'。
+                    // 必须在此吞掉异常并继续走系统字体，否则整个字体加载直接失败。
+                    Log.LogWarning($"new Font(path) unavailable in this game: {ex.Message}. Falling back to OS fonts.");
+                }
             }
 
             if (font != null)

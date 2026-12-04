@@ -28,7 +28,7 @@ namespace TTFLoaderMono
     {
         public const string PLUGIN_GUID = "com.github.you9you.ttfloader";
         public const string PLUGIN_NAME = "TTF Font Loader (Mono)";
-        public const string PLUGIN_VERSION = "1.1.4";
+        public const string PLUGIN_VERSION = "1.1.5";
 
         private static string fontsDirectory;
 
@@ -366,8 +366,21 @@ namespace TTFLoaderMono
             if (File.Exists(ttfPath))
             {
                 Logger.LogInfo($"Found TTF file: {ttfPath}");
-                // 根据 dynamic 参数创建字体：动态字体（OSFont）或普通字体（从文件路径）
-                font = dynamic ? Font.CreateDynamicFontFromOSFont(ttfPath, 16) : new Font(ttfPath);
+                // dynamic（OS 字体）模式下不能用文件路径调 CreateDynamicFontFromOSFont：
+                // 该 API 只接受系统已安装的字体名，传路径必然返回 null，直接落到下方系统字体列表。
+                // 非 dynamic 时用 new Font(path) 从文件加载；若目标游戏的 Unity 版本缺少
+                // 该构造器会抛 MissingMethodException，吞掉后继续走系统字体而不是整体失败。
+                if (!dynamic)
+                {
+                    try
+                    {
+                        font = new Font(ttfPath);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogWarning($"new Font(path) unavailable in this game: {ex.Message}. Falling back to OS fonts.");
+                    }
+                }
             }
 
             if (font != null)
