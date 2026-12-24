@@ -28,7 +28,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
+    <!-- 钉死版本，不要用 6.0.0-be.* 浮动。
+         BepInEx 发布 be.794 时把 Il2CppInterop.* 从 1.5.3 提到 1.6.0-ci.1191，
+         与下面钉的 Il2CppInterop.Runtime 1.5.3 构成包降级，restore 直接报
+         NU1605 失败——dev 分支因此在 2026-12-24 一度完全构建不过。
+         be.793 是 v1.1.5 构建时实际使用的版本，其依赖恰为 Il2CppInterop.* 1.5.3，
+         与本文件钉的版本一致，故锁定它。
+         以后升级 BepInEx 时，必须同步修改 Il2CppInterop.Runtime 的版本。 -->
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.793" IncludeAssets="compile" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
     <PackageReference Include="Il2CppInterop.Runtime" Version="1.5.3" />
   </ItemGroup>
