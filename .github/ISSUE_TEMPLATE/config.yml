@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安装方法、支持的格式与对外 API
+    url: https://github.com/you9you/BepInEx-TTFLoaderPlugin#readme
+    about: 提 issue 前请先看 README，安装方式与 API 用法都在里面
+  - name: 历史 issue 检索
+    url: https://github.com/you9you/BepInEx-TTFLoaderPlugin/issues?q=is%3Aissue
+    about: 大部分报错（缺少某方法、加载失败）都已有修复记录，先搜一下可能更快

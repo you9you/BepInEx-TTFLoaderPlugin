@@ -23,13 +23,12 @@ using UnityEngine.SceneManagement;
 
 namespace TTFLoaderMono
 {
-    [BepInPlugin(PLUGIN_GUID, PLUGIN_NAME, PLUGIN_VERSION)]
+    // PLUGIN_GUID / PLUGIN_NAME / PLUGIN_VERSION 由 BepInEx.PluginInfoProps
+    // 在构建时从 csproj 的 <BepInExPluginGuid> / <BepInExPluginName> / <Version>
+    // 生成，版本号不在此处硬编码。
+    [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
     public class TTFLoaderPlugin : BaseUnityPlugin
     {
-        public const string PLUGIN_GUID = "com.github.you9you.ttfloader";
-        public const string PLUGIN_NAME = "TTF Font Loader (Mono)";
-        public const string PLUGIN_VERSION = "1.1.5";
-
         private static string fontsDirectory;
 
         // 用于替换 UnityEngine.UI.Text 组件的字体
@@ -40,7 +39,7 @@ namespace TTFLoaderMono
         /// </summary>
         void Awake()
         {
-            Logger.LogInfo($"Plugin {PLUGIN_NAME} is loaded!");
+            Logger.LogInfo($"Plugin {MyPluginInfo.PLUGIN_NAME} is loaded!");
 
             // 初始化字体目录路径
             // fontsDirectory = Path.Combine(BepInEx.Paths.PluginPath, "Fonts");

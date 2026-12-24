@@ -1,0 +1,90 @@
+name: Bug 报告
+description: 报告加载失败、报错或字体不生效等问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。本项目的报错绝大多数与 **Unity 版本 / IL2CPP 代码剥离** 有关，
+        下面几项信息直接决定能否定位，请尽量填全。
+
+        日志位置：`BepInEx/LogOutput.log`
+  - type: input
+    id: game
+    attributes:
+      label: 游戏名称
+      placeholder: 例如 Esports Manager 2026
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: 脚本后端
+      description: 游戏目录下有 `GameAssembly.dll` → IL2CPP；有 `Managed` 文件夹 → Mono
+      options:
+        - IL2CPP
+        - Mono
+        - 不确定
+    validations:
+      required: true
+  - type: input
+    id: unity
+    attributes:
+      label: Unity 版本
+      description: BepInEx 日志开头会打印，例如 `Running under Unity 2022.3.62f2`
+      placeholder: 2022.3.62f2
+    validations:
+      required: true
+  - type: input
+    id: bepinex
+    attributes:
+      label: BepInEx 版本
+      placeholder: 例如 6.0.0-be.704
+    validations:
+      required: true
+  - type: dropdown
+    id: dll
+    attributes:
+      label: 使用的插件 DLL
+      options:
+        - TTFLoaderIL2CPP.dll
+        - TTFLoaderMono.dll
+    validations:
+      required: true
+  - type: input
+    id: plugin_version
+    attributes:
+      label: 插件版本
+      description: 日志里 `Loading [TTF Font Loader (IL2CPP) 1.1.5]` 中的版本号
+      placeholder: 1.1.5
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志
+      description: 请贴出 `LogOutput.log` 中与 TTF Font Loader 相关的完整片段，不要只截一行
+      placeholder: |
+        [Info   :TTF Font Loader (IL2CPP)] Plugin TTF Font Loader (IL2CPP) is loaded!
+        [Error  :TTF Font Loader (IL2CPP)] ...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      value: |
+        1.
+        2.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已查看 [Issue 列表](https://github.com/you9you/BepInEx-TTFLoaderPlugin/issues?q=) 中没有相同问题
+          required: true
+        - label: 我已确认使用的是 [最新 Release](https://github.com/you9you/BepInEx-TTFLoaderPlugin/releases) 中的 DLL
+          required: false

@@ -7,18 +7,17 @@ using TMPro;
 
 namespace TTFLoaderIL2CPP
 {
-    [BepInPlugin(PLUGIN_GUID, PLUGIN_NAME, PLUGIN_VERSION)]
+    // PLUGIN_GUID / PLUGIN_NAME / PLUGIN_VERSION 由 BepInEx.PluginInfoProps
+    // 在构建时从 csproj 的 <BepInExPluginGuid> / <BepInExPluginName> / <Version>
+    // 生成，版本号不在此处硬编码。
+    [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
     public class TTFLoaderPlugin : BasePlugin
     {
-        public const string PLUGIN_GUID = "com.github.you9you.ttfloader";
-        public const string PLUGIN_NAME = "TTF Font Loader (IL2CPP)";
-        public const string PLUGIN_VERSION = "1.1.5";
-
         private static string fontsDirectory;
 
         public override void Load()
         {
-            Log.LogInfo($"Plugin {PLUGIN_NAME} is loaded!");
+            Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_NAME} is loaded!");
 
             // 初始化字体目录路径
             // fontsDirectory = Path.Combine(Paths.PluginPath, "Fonts");

@@ -1,0 +1,26 @@
+name: 功能请求
+description: 提出新功能或改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题
+      description: 请描述你遇到的限制或不便，而不是直接描述想要的实现方式
+      placeholder: 例如：插件只能设置全局默认字体，无法针对单个 UI 组件替换字体
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望的行为
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充信息
+      description: 相关的游戏、Unity 版本、已尝试过的替代方案等
+    validations:
+      required: false
