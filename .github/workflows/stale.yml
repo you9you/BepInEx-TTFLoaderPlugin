@@ -1,0 +1,51 @@
+name: Mark stale issues
+
+on:
+  schedule:
+    - cron: "30 1 * * *" # 每天 UTC 01:30（北京时间 09:30）
+  workflow_dispatch: # 允许手动触发
+
+permissions:
+  issues: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+          # 45 天无活动 → 打 stale 标签并留言；再 14 天仍无回应 → 关闭。
+          # 合计约 2 个月，比之前"挂半年没人管"收敛得多，又不至于误伤慢反馈的用户。
+          days-before-issue-stale: 45
+          days-before-issue-close: 14
+
+          # 不自动处理 PR：PR 涉及代码评审，自动关闭风险高
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+
+          stale-issue-label: stale
+          exempt-issue-labels: pinned,security
+
+          stale-issue-message: |
+            这个 issue 长时间没有活动，即将被标记为 `stale`，并在 **14 天后自动关闭**。
+
+            如果问题仍然存在，请回复说明最新情况，最好附上：
+            - 当前使用的插件版本（日志里 `Loading [TTF Font Loader (...) x.y.z]`）
+            - 最新的 `BepInEx/LogOutput.log` 相关片段
+
+            只要有人回复，`stale` 标签会被自动移除，issue 不会被 close。
+          close-issue-message: |
+            由于长时间没有进一步反馈，此 issue 已自动关闭。
+
+            如果问题仍然存在，请回复本 issue 或直接 reopen，我们会继续跟进。
+            也欢迎按新的 [Bug 报告模板](https://github.com/you9you/BepInEx-TTFLoaderPlugin/issues/new/choose) 重新提交。
+
+          # 每次运行最多处理 30 个，避免首次开启时一次性刷爆
+          operations-per-run: 30
+          # 从最早 inactive 的开始处理
+          ascending: true
+          # 有新评论/更新时自动摘掉 stale 标签
+          remove-stale-when-updated: true
+          enable-statistics: true

@@ -17,12 +17,46 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Generate Time-based Version
-      id: gen_version
+    - name: Resolve version
+      id: ver
       run: |
-        VERSION="v$(date -u +%Y.%m.%d-%H%M%S)"
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "Generated version: $VERSION"
+        # tag 构建（refs/tags/vX.Y.Z）：版本号取自 tag，发布为正式版（带 Latest 标记）
+        # 其他构建（dev 分支 / PR）：用时间戳并标记为预发布，避免污染 Latest
+        # 注意：这里必须用 shell 变量回显，不能用 ${{ steps.ver.outputs.* }}——
+        # 同一步骤内的 ${{ }} 在执行前插值，那时本步骤的 outputs 还是空的。
+        if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          VERSION="${GITHUB_REF_NAME#v}"
+          PRERELEASE=false
+          TAG_BUILD=true
+        else
+          VERSION="$(date -u +%Y.%m.%d-%H%M%S)"
+          PRERELEASE=true
+          TAG_BUILD=false
+        fi
+        {
+          echo "version=$VERSION"
+          echo "prerelease=$PRERELEASE"
+          echo "tag_build=$TAG_BUILD"
+        } >> "$GITHUB_OUTPUT"
+        echo "Resolved version: $VERSION (prerelease=$PRERELEASE, tag_build=$TAG_BUILD)"
+
+    - name: Verify tag matches csproj version
+      # 版本单一真相源是 csproj 的 <Version>。打 tag 前两者必须一致，
+      # 否则会出现"tag 写着 1.1.6、产物里却是 1.1.5"的错位。
+      if: steps.ver.outputs.tag_build == 'true'
+      run: |
+        TAG_VERSION="${GITHUB_REF_NAME#v}"
+        fail=0
+        for f in TTFLoaderIL2CPP/TTFLoaderIL2CPP.csproj TTFLoaderMono/TTFLoaderMono.csproj; do
+          V=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$f" | head -1)
+          if [ "$V" != "$TAG_VERSION" ]; then
+            echo "::error file=$f::csproj <Version> 是 '$V'，但 tag 是 '$TAG_VERSION'，两者必须一致"
+            fail=1
+          else
+            echo "$f: <Version> $V == tag $TAG_VERSION"
+          fi
+        done
+        exit $fail
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
@@ -39,6 +73,22 @@ jobs:
     - name: Build
       # 编译整个解决方案，使用 Release 配置
       run: dotnet build ./BepInEx-TTFLoaderPlugin.sln --no-restore -c Release
+
+    - name: Show generated MyPluginInfo
+      # BepInEx.PluginInfoProps 在构建期生成 MyPluginInfo.cs，版本号由 csproj 注入。
+      # 无论构建成败都打印出来，便于确认注入结果（失败时也能看到生成了什么）。
+      if: always()
+      run: |
+        echo "=== BepInEx.PluginInfoProps 生成的文件 ==="
+        found=0
+        while IFS= read -r f; do
+          found=1
+          echo "--- $f ---"
+          cat "$f"
+        done < <(find . -name 'MyPluginInfo.cs' -not -path './.git/*')
+        if [ "$found" -eq 0 ]; then
+          echo "::warning::未找到 MyPluginInfo.cs，版本注入可能未生效"
+        fi
 
     - name: Find and Copy DLL files
       id: find_dlls_and_copy
@@ -120,11 +170,30 @@ jobs:
         print("OK: 所有 DLL 均为可执行程序集（非 ref）。")
         PY
 
+    - name: Verify version injected into DLLs
+      # 兜底校验：确认 csproj 里的 <Version> 真的进了产物。
+      # 版本注入失败时这里会拦下来，不会把错版本的 DLL 发到 Release。
+      run: |
+        fail=0
+        check() {
+          csproj="$1"; dll="$2"
+          V=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$csproj" | head -1)
+          if grep -qa -- "$V" "$dll"; then
+            echo "$dll: 含版本串 '$V'"
+          else
+            echo "::error file=$dll::DLL 中找不到 csproj 声明的版本 '$V'，版本注入失败"
+            fail=1
+          fi
+        }
+        check TTFLoaderIL2CPP/TTFLoaderIL2CPP.csproj artifacts/TTFLoaderIL2CPP.dll
+        check TTFLoaderMono/TTFLoaderMono.csproj artifacts/TTFLoaderMono.dll
+        exit $fail
+
     - name: Upload Artifacts
       # 上传构建产物，以便在 workflow 运行结束后下载检查
       uses: actions/upload-artifact@v4
       with:
-        name: TTFLoader-MultiTarget-${{ steps.gen_version.outputs.version }}
+        name: TTFLoader-MultiTarget-${{ steps.ver.outputs.version }}
         path: artifacts/
 
     - name: Create Release
@@ -134,9 +203,9 @@ jobs:
       with:
         # 将 artifacts 目录下的所有 DLL 文件作为附件上传到 Release
         files: artifacts/*.dll
-        name: TTFLoader ${{ steps.gen_version.outputs.version }}
+        name: TTFLoader v${{ steps.ver.outputs.version }}
         body: |
-          ## TTFLoader ${{ steps.gen_version.outputs.version }}
+          ## TTFLoader v${{ steps.ver.outputs.version }}
           
           此版本包含针对 IL2CPP 和 Mono 目标框架的 DLL 文件。
           请根据您的游戏环境选择对应的 DLL 文件！
@@ -151,6 +220,6 @@ jobs:
           3. 将 `.ttf` 字体文件放在游戏根目录。
           
         draft: false
-        prerelease: true
+        prerelease: ${{ steps.ver.outputs.prerelease }}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
